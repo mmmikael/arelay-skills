@@ -15,7 +15,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 
-import { encryptBytes, encryptString, splitEnvelopeForArtifact } from './e2ee.mjs';
+import {
+	agentToken,
+	defaultRelayUrl,
+	encryptBytes,
+	encryptString,
+	splitEnvelopeForArtifact
+} from './e2ee.mjs';
 
 const TEXT_DECODER = new TextDecoder();
 
@@ -108,4 +114,29 @@ test('splitEnvelopeForArtifact yields decryptable payload + ciphertext', async (
 	const reassembled = { ...encrypted_payload, ciphertext: ciphertext_base64 };
 	const plaintext = await referenceDecrypt(reassembled, privateKey);
 	assert.equal(TEXT_DECODER.decode(plaintext), '# Hello\n\nBody');
+});
+
+test('settings: the new names win, the old ones still work', () => {
+	const names = ['ARELAY_TOKEN', 'ARELAY_URL', 'AGENT_API_TOKEN', 'AGENT_RELAY_URL'];
+	const saved = names.map((name) => [name, process.env[name]]);
+	try {
+		for (const name of names) delete process.env[name];
+		assert.equal(agentToken(), '');
+		assert.equal(defaultRelayUrl(), 'https://arelay.app');
+
+		process.env.AGENT_API_TOKEN = 'ar_old';
+		process.env.AGENT_RELAY_URL = 'https://old.example.com/';
+		assert.equal(agentToken(), 'ar_old');
+		assert.equal(defaultRelayUrl(), 'https://old.example.com');
+
+		process.env.ARELAY_TOKEN = 'ar_new';
+		process.env.ARELAY_URL = 'https://new.example.com/';
+		assert.equal(agentToken(), 'ar_new');
+		assert.equal(defaultRelayUrl(), 'https://new.example.com');
+	} finally {
+		for (const [name, value] of saved) {
+			if (value === undefined) delete process.env[name];
+			else process.env[name] = value;
+		}
+	}
 });

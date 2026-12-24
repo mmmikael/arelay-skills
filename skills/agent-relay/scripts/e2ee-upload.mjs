@@ -3,11 +3,12 @@
  * Envelope format matches @arelay/core (the published reference) — do not hand-roll ECDH/HKDF.
  *
  * Usage:
- *   AGENT_RELAY_URL=https://arelay.app AGENT_API_TOKEN=ar_... node e2ee-upload.mjs "Title" "file.md"
+ *   ARELAY_TOKEN=ar_... node e2ee-upload.mjs "Title" "file.md"
  */
 import {
 	TEXT_ENCODER,
 	agentFetch,
+	agentToken,
 	defaultRelayUrl,
 	encryptBytes,
 	encryptString,
@@ -16,9 +17,9 @@ import {
 } from './lib/e2ee.mjs';
 
 const relayUrl = defaultRelayUrl();
-const apiToken = process.env.AGENT_API_TOKEN;
+const apiToken = agentToken();
 if (!apiToken) {
-	console.error('AGENT_API_TOKEN is required');
+	console.error('ARELAY_TOKEN is required');
 	process.exit(1);
 }
 

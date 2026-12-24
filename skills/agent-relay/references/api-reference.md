@@ -1,7 +1,7 @@
 # Agent Relay API reference
 
-Base: `{AGENT_RELAY_URL}`  
-Auth: `Authorization: Bearer <AGENT_API_TOKEN>`
+Base: `{ARELAY_URL}`  
+Auth: `Authorization: Bearer <ARELAY_TOKEN>`
 
 All agent deliveries are **end-to-end encrypted**. Plaintext `title`, `summary`, `content`, and multipart uploads are rejected. Encrypt locally using the human's public key from `GET /api/agent/e2ee/config` (see the **agent-relay** skill).
 
@@ -108,6 +108,40 @@ GET /api/agent/sessions
 
 **200:** `{ "sessions": [ { "id", "encryption_version", "encrypted_title", "encrypted_summary", "artifact_count", ... } ] }` ordered by `updated_at` descending.
 
+## Questions
+
+```http
+POST /api/agent/questions
+```
+
+Use `npx -y @arelay/cli ask`, the MCP tool `ask_human`, or `ArelayClient.askQuestion()` from `@arelay/cli` rather than calling this yourself. Each question needs `encrypted_reply_key`: a one-time public key, encrypted to the human. Their answer is encrypted to that key, and the client keeps the private half so that only it can read the answer.
+
+## Read a response
+
+```http
+GET /api/agent/sessions/<session_id>/response
+```
+
+**200:** `{ "type", "status", "final", "error", "encrypted_reply" }` for a question, an email draft or a payment.
+
+`final: true` means the status will not change, not that the human agreed: `expired`, `rejected` and `withdrawn` are final too. `encrypted_reply` holds an answer or a rejection note, and needs the private key from the request. `npx -y @arelay/cli wait <session_id>` calls this and decrypts the reply.
+
+## Withdraw a request
+
+```http
+POST /api/agent/sessions/<session_id>/withdraw
+Content-Type: application/json
+
+{ "encrypted_reason": { "...": "optional envelope, shown to the human" } }
+```
+
+**200:** `{ "session_id": "uuid", "status": "withdrawn" }`. Repeating it is harmless.
+
+| Status | Meaning |
+| --- | --- |
+| **404** | No such request from this token |
+| **409** | The human already decided, or the session is a file delivery |
+
 ## Email Review Relay
 
 Enabled on [arelay.app](https://arelay.app) by default. Self-hosters set `EMAIL_REVIEW_RELAY_ENABLED=true`. When disabled, email draft endpoints return **404** (`Plugin not enabled`).
@@ -123,6 +157,8 @@ Content-Type: application/json
 {
   "encrypted": true,
   "encrypted_to": { "v": 1, "alg": "P-256-ECDH-A256GCM", "epk": { ... }, "iv": "...", "ciphertext": "..." },
+  "encrypted_cc": { "...": "optional Cc envelope" },
+  "encrypted_bcc": { "...": "optional Bcc envelope" },
   "encrypted_from_email": { "...": "sender envelope" },
   "encrypted_from_name": { "...": "optional display name envelope" },
   "encrypted_subject": { "...": "subject envelope" },
@@ -163,7 +199,7 @@ Content-Type: application/json
 
 Draft field ciphertext is **not** returned to agents — only `status` and metadata. The human decrypts in the portal.
 
-**Draft status values:** `pending`, `approved`, `rejected`, `sent`, `failed`.
+**Draft status values:** `pending`, `approved`, `rejected`, `sent`, `failed`, `withdrawn`.
 
 ### Get email draft
 

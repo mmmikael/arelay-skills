@@ -12,8 +12,18 @@ import { webcrypto } from 'node:crypto';
 export const TEXT_ENCODER = new TextEncoder();
 export const MAX_ARTIFACT_BYTES = 25 * 1024 * 1024;
 
+/** AGENT_RELAY_URL is the name used before ARELAY_URL. It still works here. */
 export function defaultRelayUrl() {
-	return (process.env.AGENT_RELAY_URL ?? 'https://arelay.app').replace(/\/$/, '');
+	return (
+		process.env.ARELAY_URL ||
+		process.env.AGENT_RELAY_URL ||
+		'https://arelay.app'
+	).replace(/\/$/, '');
+}
+
+/** AGENT_API_TOKEN is the name used before ARELAY_TOKEN. It still works here. */
+export function agentToken() {
+	return process.env.ARELAY_TOKEN || process.env.AGENT_API_TOKEN || '';
 }
 
 export function bytesToBase64Url(bytes) {

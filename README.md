@@ -1,6 +1,6 @@
 # arelay-skills
 
-Agent skills for [Agent Relay](https://arelay.app): deliver artifacts to humans via HTTP API, encrypted uploads, and Email Review Relay.
+Agent skills for [Agent Relay](https://arelay.app): deliver files to a human's encrypted inbox, ask them a question and read the answer, and get approval for emails before they are sent.
 
 ## What's in this repo
 
@@ -34,14 +34,24 @@ Set these in the agent shell or host environment:
 
 | Variable | Description |
 | --- | --- |
-| `AGENT_API_TOKEN` | Bearer token from Agent Relay account settings |
-| `AGENT_RELAY_URL` | Base URL, defaults to `https://arelay.app` |
+| `ARELAY_TOKEN` | Agent API token from the portal, under **Account** |
+| `ARELAY_URL` | Base URL, only for a self-hosted server. Defaults to `https://arelay.app` |
 
 Never commit tokens.
 
+The skill's scripts still accept the old names `AGENT_API_TOKEN` and `AGENT_RELAY_URL`. The `arelay` command, which the skill uses for questions, answers and withdrawals, reads only the new ones. Rename them in your environment.
+
+## MCP server
+
+If your agent supports MCP, the [`@arelay/cli`](https://www.npmjs.com/package/@arelay/cli) server gives it the same abilities as tools:
+
+```bash
+claude mcp add arelay --env ARELAY_TOKEN=ar_... -- npx -y @arelay/cli mcp
+```
+
 ## Self-hosting
 
-Deployment is documented in the main [arelay](https://github.com/mmmikael/arelay) repository. Point agents at your instance with `AGENT_RELAY_URL`.
+Deployment is documented in the main [arelay](https://github.com/mmmikael/arelay) repository. Point agents at your instance with `ARELAY_URL`.
 
 ## Links
 
